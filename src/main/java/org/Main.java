@@ -1,8 +1,8 @@
-
 package org;
 
 import io.github.cdimascio.dotenv.Dotenv;
 import org.BD.Utils;
+import org.ModelView.AlumneView;
 import org.ModelView.ModulsProfessionalsView;
 import org.ModelView.ProfesorsView;
 
@@ -17,29 +17,46 @@ import java.util.Scanner;
 
 public class Main {
 
-    public static boolean existeixTaula(Connection connexio, String taula) throws SQLException {
+    private static final String RUTA_BD = "src/main/java/org/BD/";
+
+    public static String getDbType() {
+        Dotenv dotenv = Dotenv.load();
+        String dbType = dotenv.get("DB_TYPE");
+        if (dbType == null || dbType.isBlank()) {
+            throw new IllegalStateException("Falta DB_TYPE al fitxer .env (oracle, postgres o mysql)");
+        }
+        return dbType.trim().toLowerCase();
+    }
+
+    public static String getScriptCrud(String dbType) {
+        switch (dbType) {
+            case "oracle":
+                return RUTA_BD + "crud.sql";
+            case "postgres":
+            case "postgresql":
+                return RUTA_BD + "crudPostgres.sql";
+            case "mysql":
+                return RUTA_BD + "crudMysql.sql";
+            default:
+                throw new IllegalStateException("DB_TYPE no suportat: " + dbType);
+        }
+    }
+
+    public static boolean existeixTaula(Connection connexio, String taula, String dbType) throws SQLException {
         DatabaseMetaData meta = connexio.getMetaData();
 
-        try (ResultSet rs = meta.getTables(null, null, taula.toUpperCase(), null)) {
+        // Oracle guarda els noms en majúscules; Postgres en minúscules
+        String nomTaula = (dbType.equals("postgres") || dbType.equals("postgresql"))
+                ? taula.toLowerCase()
+                : taula.toUpperCase();
+
+        try (ResultSet rs = meta.getTables(null, null, nomTaula, new String[]{"TABLE"})) {
             return rs.next();
         }
     }
 
-
-    public static void executarCrud(Connection connexio) throws Exception {
-        Dotenv dotenv = Dotenv.load();
-        String dbType = dotenv.get("DB_TYPE");
-        String script="";
-        if(dbType.equals("oracle")){
-            script = Files.readString(
-                    Path.of("src/main/java/org/BD/crud.sql")
-            );
-        }else {
-            script = Files.readString(
-                    Path.of("src/main/java/org/BD/crudMysql.sql")
-            );
-        }
-
+    public static void executarCrud(Connection connexio, String dbType) throws Exception {
+        String script = Files.readString(Path.of(getScriptCrud(dbType)));
 
         for (String sql : script.split(";")) {
             sql = sql.trim();
@@ -63,10 +80,11 @@ public class Main {
 
         try (Connection connexio = Utils.getConnection()) {
             if (connexio != null && !connexio.isClosed()) {
-                System.out.println("Connexió establerta amb èxit a la BD DAM2!");
+                String dbType = getDbType();
+                System.out.println("Connexió establerta amb èxit a la BD (" + dbType + ")!");
 
-                if (!existeixTaula(connexio, "PROFESSORS")) {
-                    executarCrud(connexio);
+                if (!existeixTaula(connexio, "PROFESSORS", dbType)) {
+                    executarCrud(connexio, dbType);
                 } else {
                     System.out.println("Les taules ja existeixen.");
                 }
@@ -82,12 +100,14 @@ public class Main {
 
         ProfesorsView vistaProfessors = new ProfesorsView();
         ModulsProfessionalsView vistaModulsProfessionals = new ModulsProfessionalsView();
+        AlumneView vistaAlumne = new AlumneView();
 
         while (!sortir) {
             System.out.println("\n--- MENU PRINCIPAL ---");
             System.out.println("1. Gestionar professors");
             System.out.println("2. Gestionar moduls professionals");
-            System.out.println("3. Sortir");
+            System.out.println("3. Gestionar alumnes");
+            System.out.println("4. Sortir");
             System.out.print("Escull una opcio: ");
 
             opcio1 = input.nextInt();
@@ -163,6 +183,44 @@ public class Main {
                     break;
 
                 case 3:
+                    do {
+                        System.out.println("\n--- GESTIONAR ALUMNES ---");
+                        System.out.println("1. Alta");
+                        System.out.println("2. Llistar");
+                        System.out.println("3. Actualitzar");
+                        System.out.println("4. Eliminar");
+                        System.out.println("5. Matricular");
+                        System.out.println("6. Tornar al menu");
+                        System.out.print("Escull una opcio: ");
+
+                        opcio2 = input.nextInt();
+
+                        switch (opcio2) {
+                            case 1:
+                                vistaAlumne.demanaAlumne();
+                                break;
+                            case 2:
+                                vistaAlumne.llegirAlumne();
+                                break;
+                            case 3:
+                                vistaAlumne.actualitzarAlumne();
+                                break;
+                            case 4:
+                                vistaAlumne.eliminaAlumne();
+                                break;
+                            case 5:
+                                //System.out.println("Matricular alumne");
+                                System.out.println("No implementat de moment");
+                                break;
+                            case 6:
+                                break;
+                            default:
+                                System.out.println("Opcio incorrecta");
+                        }
+                    } while (opcio2 != 6);
+                    break;
+
+                case 4:
                     sortir = true;
                     System.out.println("Sortint del programa...");
                     break;
