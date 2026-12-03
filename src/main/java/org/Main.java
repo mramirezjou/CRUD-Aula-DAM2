@@ -1,6 +1,7 @@
 package org;
 
 import io.github.cdimascio.dotenv.Dotenv;
+import org.BD.PostgresConnection;
 import org.BD.Utils;
 import org.ModelView.AlumneView;
 import org.ModelView.ModulsProfessionalsView;
@@ -19,13 +20,24 @@ public class Main {
 
     private static final String RUTA_BD = "src/main/java/org/BD/";
 
+    // Deduim el tipus de BD de la URL de la connexio principal (URLSQL)
     public static String getDbType() {
-        Dotenv dotenv = Dotenv.load();
+        Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
+
         String dbType = dotenv.get("DB_TYPE");
-        if (dbType == null || dbType.isBlank()) {
-            throw new IllegalStateException("Falta DB_TYPE al fitxer .env (oracle, postgres o mysql)");
+        if (dbType != null && !dbType.isBlank()) {
+            return dbType.trim().toLowerCase();
         }
-        return dbType.trim().toLowerCase();
+
+        String url = dotenv.get("URLSQL");
+        if (url == null || url.isBlank()) {
+            throw new IllegalStateException("Falta URLSQL al fitxer .env");
+        }
+        url = url.toLowerCase();
+        if (url.startsWith("jdbc:mysql:")) return "mysql";
+        if (url.startsWith("jdbc:oracle:")) return "oracle";
+        if (url.startsWith("jdbc:postgresql:")) return "postgres";
+        throw new IllegalStateException("No es pot deduir el tipus de BD de: " + url);
     }
 
     public static String getScriptCrud(String dbType) {
@@ -44,15 +56,15 @@ public class Main {
 
     public static boolean existeixTaula(Connection connexio, String taula, String dbType) throws SQLException {
         DatabaseMetaData meta = connexio.getMetaData();
+        String catalog = connexio.getCatalog();
 
-        // Oracle guarda els noms en majúscules; Postgres en minúscules
-        String nomTaula = (dbType.equals("postgres") || dbType.equals("postgresql"))
-                ? taula.toLowerCase()
-                : taula.toUpperCase();
-
-        try (ResultSet rs = meta.getTables(null, null, nomTaula, new String[]{"TABLE"})) {
-            return rs.next();
+        // Segons el SGBD/SO els noms es guarden en majuscules o minuscules: provem les variants
+        for (String nom : new String[]{taula, taula.toLowerCase(), taula.toUpperCase()}) {
+            try (ResultSet rs = meta.getTables(catalog, null, nom, new String[]{"TABLE"})) {
+                if (rs.next()) return true;
+            }
         }
+        return false;
     }
 
     public static void executarCrud(Connection connexio, String dbType) throws Exception {
@@ -75,6 +87,39 @@ public class Main {
         System.out.println("Taules creades correctament.");
     }
 
+    // Crea (si cal) la taula Alumnes a la BD PostgreSQL, amb la columna moduls (array d'ids)
+    public static void preparaAlumnes() {
+        Connection con = PostgresConnection.getInstance().getConnection();
+        if (con == null) {
+            System.out.println("No s'ha pogut connectar a PostgreSQL (alumnes).");
+            return;
+        }
+
+        try (Statement st = con.createStatement()) {
+            st.execute("CREATE TABLE IF NOT EXISTS Alumnes (" +
+                    "id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY, " +
+                    "nom VARCHAR(30), " +
+                    "cognom VARCHAR(30), " +
+                    "carrer VARCHAR(60), " +
+                    "numero INTEGER, " +
+                    "cp VARCHAR(10), " +
+                    "progenitors TEXT[], " +
+                    "moduls INTEGER[] DEFAULT '{}')");
+            st.execute("ALTER TABLE Alumnes ADD COLUMN IF NOT EXISTS moduls INTEGER[] DEFAULT '{}'");
+        } catch (SQLException e) {
+            System.out.println("Error en preparar la taula Alumnes: " + e.getMessage());
+        }
+    }
+
+
+    // Llegeix una opcio amb nextLine() i la valida (retorna -1 si no es un enter)
+    private static int llegirEnter(Scanner input) {
+        try {
+            return Integer.parseInt(input.nextLine().trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
 
     public static void main(String[] args) {
 
@@ -83,7 +128,8 @@ public class Main {
                 String dbType = getDbType();
                 System.out.println("Connexió establerta amb èxit a la BD (" + dbType + ")!");
 
-                if (!existeixTaula(connexio, "PROFESSORS", dbType)) {
+                if (!existeixTaula(connexio, "Professors", dbType)
+                        || !existeixTaula(connexio, "ModulsProfessionals", dbType)) {
                     executarCrud(connexio, dbType);
                 } else {
                     System.out.println("Les taules ja existeixen.");
@@ -92,6 +138,8 @@ public class Main {
         } catch (Exception e) {
             System.err.println("Error en preparar la BD: " + e.getMessage());
         }
+
+        preparaAlumnes();
 
         Scanner input = new Scanner(System.in);
         int opcio1;
@@ -110,7 +158,7 @@ public class Main {
             System.out.println("4. Sortir");
             System.out.print("Escull una opcio: ");
 
-            opcio1 = input.nextInt();
+            opcio1 = llegirEnter(input);
 
             switch (opcio1) {
                 case 1:
@@ -123,7 +171,7 @@ public class Main {
                         System.out.println("5. Tornar al menu");
                         System.out.print("Escull una opcio: ");
 
-                        opcio2 = input.nextInt();
+                        opcio2 = llegirEnter(input);
 
                         switch (opcio2) {
                             case 1:
@@ -159,7 +207,7 @@ public class Main {
                         System.out.println("5. Tornar al menu");
                         System.out.print("Escull una opcio: ");
 
-                        opcio2 = input.nextInt();
+                        opcio2 = llegirEnter(input);
 
                         switch (opcio2) {
                             case 1:
@@ -190,10 +238,11 @@ public class Main {
                         System.out.println("3. Actualitzar");
                         System.out.println("4. Eliminar");
                         System.out.println("5. Matricular");
-                        System.out.println("6. Tornar al menu");
+                        System.out.println("6. Desmatricular");
+                        System.out.println("7. Tornar al menu");
                         System.out.print("Escull una opcio: ");
 
-                        opcio2 = input.nextInt();
+                        opcio2 = llegirEnter(input);
 
                         switch (opcio2) {
                             case 1:
@@ -209,15 +258,17 @@ public class Main {
                                 vistaAlumne.eliminaAlumne();
                                 break;
                             case 5:
-                                //System.out.println("Matricular alumne");
-                                System.out.println("No implementat de moment");
+                                vistaAlumne.matricularAlumne();
                                 break;
                             case 6:
+                                vistaAlumne.desmatricularAlumne();
+                                break;
+                            case 7:
                                 break;
                             default:
                                 System.out.println("Opcio incorrecta");
                         }
-                    } while (opcio2 != 6);
+                    } while (opcio2 != 7);
                     break;
 
                 case 4:
@@ -229,7 +280,5 @@ public class Main {
                     System.out.println("Opcio incorrecta");
             }
         }
-
-        input.close();
     }
 }

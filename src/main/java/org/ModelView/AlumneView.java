@@ -63,7 +63,6 @@ public class AlumneView {
         Alumne alumne = new Alumne(id, null, null, null, 0, null, new ArrayList<>());
 
         controller.baixaAlumne(alumne);
-        System.out.println("Eliminant alumne.");
     }
 
     public void actualitzarAlumne() {
@@ -88,10 +87,23 @@ public class AlumneView {
         Alumne alumne = new Alumne(id, nom, cognom, carrer, numero, cp, progenitors);
 
         controller.actualitzaAlumne(alumne);
-        System.out.println("Alumne actualitzat!");
     }
 
     public void llegirAlumne() {
         controller.llegirAlumne();
+    }
+
+    public void matricularAlumne() {
+        int idAlumne = demanaEnter("Introdueix l'id de l'alumne a matricular:");
+        int idModul = demanaEnter("Introdueix l'id del modul professional:");
+
+        controller.matricularAlumne(idAlumne, idModul);
+    }
+
+    public void desmatricularAlumne() {
+        int idAlumne = demanaEnter("Introdueix l'id de l'alumne a desmatricular:");
+        int idModul = demanaEnter("Introdueix l'id del modul professional:");
+
+        controller.desmatricularAlumne(idAlumne, idModul);
     }
 }

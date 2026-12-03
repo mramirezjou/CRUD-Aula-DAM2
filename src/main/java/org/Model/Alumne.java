@@ -16,6 +16,9 @@ public class Alumne {
     // Progenitors
     private ArrayList<String> progenitors;
 
+    // Relació N-N amb mòduls professionals
+    private ArrayList<ModulsProfessionals> moduls = new ArrayList<>();
+
     // Constructor per a altes (l'id el genera la BD)
     public Alumne(String nom, String cognom, String carrer,
                   int numero, String cp, ArrayList<String> progenitors) {
@@ -33,61 +36,29 @@ public class Alumne {
         this.id = id;
     }
 
-    public int getId() {
-        return id;
-    }
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
 
-    public void setId(int id) {
-        this.id = id;
-    }
+    public String getNom() { return nom; }
+    public void setNom(String nom) { this.nom = nom; }
 
-    public String getNom() {
-        return nom;
-    }
+    public String getCognom() { return cognom; }
+    public void setCognom(String cognom) { this.cognom = cognom; }
 
-    public void setNom(String nom) {
-        this.nom = nom;
-    }
+    public String getCarrer() { return carrer; }
+    public void setCarrer(String carrer) { this.carrer = carrer; }
 
-    public String getCognom() {
-        return cognom;
-    }
+    public int getNumero() { return numero; }
+    public void setNumero(int numero) { this.numero = numero; }
 
-    public void setCognom(String cognom) {
-        this.cognom = cognom;
-    }
+    public String getCp() { return cp; }
+    public void setCp(String cp) { this.cp = cp; }
 
-    public String getCarrer() {
-        return carrer;
-    }
+    public ArrayList<String> getProgenitors() { return progenitors; }
+    public void setProgenitors(ArrayList<String> progenitors) { this.progenitors = progenitors; }
 
-    public void setCarrer(String carrer) {
-        this.carrer = carrer;
-    }
-
-    public int getNumero() {
-        return numero;
-    }
-
-    public void setNumero(int numero) {
-        this.numero = numero;
-    }
-
-    public String getCp() {
-        return cp;
-    }
-
-    public void setCp(String cp) {
-        this.cp = cp;
-    }
-
-    public ArrayList<String> getProgenitors() {
-        return progenitors;
-    }
-
-    public void setProgenitors(ArrayList<String> progenitors) {
-        this.progenitors = progenitors;
-    }
+    public ArrayList<ModulsProfessionals> getModuls() { return moduls; }
+    public void setModuls(ArrayList<ModulsProfessionals> moduls) { this.moduls = moduls; }
 
     @Override
     public String toString() {
@@ -99,6 +70,7 @@ public class Alumne {
                 ", numero=" + numero +
                 ", cp='" + cp + '\'' +
                 ", progenitors=" + progenitors +
+                ", moduls=" + moduls +
                 '}';
     }
 }

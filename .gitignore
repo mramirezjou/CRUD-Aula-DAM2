@@ -39,4 +39,4 @@ build/
 .DS_Store
 
 ### env ###
-.env
+../../Downloads/biblioteca-hibernate-alumnat/ExamenRA2-RA4/.env

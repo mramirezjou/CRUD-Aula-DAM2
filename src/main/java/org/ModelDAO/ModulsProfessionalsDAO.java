@@ -1,7 +1,6 @@
 package org.ModelDAO;
 
 import org.Model.ModulsProfessionals;
-import org.Model.Professor;
 
 public interface ModulsProfessionalsDAO {
     void addDam2(ModulsProfessionals modulsProfessionals);
@@ -11,5 +10,6 @@ public interface ModulsProfessionalsDAO {
     void deleteDam2(ModulsProfessionals modulsProfessionals);
     void updateDam2(ModulsProfessionals modulsProfessionals);
 
-
+    // Retorna el mòdul amb aquest id o null si no existeix
+    ModulsProfessionals findById(int id);
 }

@@ -1,6 +1,6 @@
-
 package org.ModelDAOImpl;
 
+import org.BD.PostgresConnection;
 import org.BD.Utils;
 import org.Model.ModulsProfessionals;
 import org.ModelDAO.ModulsProfessionalsDAO;
@@ -14,7 +14,7 @@ public class ModulsProfessionalsDAOImpl implements ModulsProfessionalsDAO {
 
     @Override
     public void addDam2(ModulsProfessionals modulsProfessionals) {
-        String sql = "INSERT INTO MODULSPROFESSIONALS (NOM, ID_PROFESSOR) VALUES (?, ?)";
+        String sql = "INSERT INTO ModulsProfessionals (NOM, ID_PROFESSOR) VALUES (?, ?)";
 
         try (Connection con = Utils.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -27,13 +27,13 @@ public class ModulsProfessionalsDAOImpl implements ModulsProfessionalsDAO {
             System.out.println("Modul profesional afegit correctament.");
 
         } catch (SQLException e) {
-            System.out.println("Error en afegir el professor: " + e.getMessage());
+            System.out.println("Error en afegir el modul professional: " + e.getMessage());
         }
     }
 
     @Override
     public void readDam2(ModulsProfessionals modulsProfessionals) {
-        String sql = "SELECT * FROM modulsprofessionals";
+        String sql = "SELECT * FROM ModulsProfessionals";
 
         try (Connection con = Utils.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -56,7 +56,7 @@ public class ModulsProfessionalsDAOImpl implements ModulsProfessionalsDAO {
 
     @Override
     public void deleteDam2(ModulsProfessionals modulsProfessionals) {
-        String sql = "DELETE FROM modulsprofessionals WHERE ID = ?";
+        String sql = "DELETE FROM ModulsProfessionals WHERE ID = ?";
 
         try (Connection con = Utils.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -67,6 +67,7 @@ public class ModulsProfessionalsDAOImpl implements ModulsProfessionalsDAO {
 
             if (filesEliminades > 0) {
                 System.out.println("Modul professional eliminat correctament.");
+                treuModulDelsAlumnes(modulsProfessionals.getId());
             } else {
                 System.out.println("No s'ha trobat cap modul amb aquest ID.");
             }
@@ -78,7 +79,7 @@ public class ModulsProfessionalsDAOImpl implements ModulsProfessionalsDAO {
 
     @Override
     public void updateDam2(ModulsProfessionals modulsProfessionals) {
-        String sql = "UPDATE modulsprofessionals SET NOM = ?, ID_PROFESSOR = ? WHERE ID = ?";
+        String sql = "UPDATE ModulsProfessionals SET NOM = ?, ID_PROFESSOR = ? WHERE ID = ?";
 
         try (Connection con = Utils.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -99,5 +100,48 @@ public class ModulsProfessionalsDAOImpl implements ModulsProfessionalsDAO {
             System.out.println("Error en actualitzar el modul professional: " + e.getMessage());
         }
     }
-}
 
+    @Override
+    public ModulsProfessionals findById(int id) {
+        String sql = "SELECT ID, NOM, ID_PROFESSOR FROM ModulsProfessionals WHERE ID = ?";
+
+        try (Connection con = Utils.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new ModulsProfessionals(
+                            rs.getInt("ID"),
+                            rs.getString("NOM"),
+                            rs.getInt("ID_PROFESSOR")
+                    );
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Error en consultar el modul professional: " + e.getMessage());
+        }
+        return null;
+    }
+
+    // Treu l'id del modul eliminat dels arrays "moduls" dels alumnes (PostgreSQL)
+    private void treuModulDelsAlumnes(int idModul) {
+        Connection pg = PostgresConnection.getInstance().getConnection();
+        if (pg == null) return;
+
+        try (PreparedStatement ps = pg.prepareStatement(
+                "UPDATE Alumnes SET moduls = array_remove(moduls, ?) " +
+                        "WHERE ? = ANY(COALESCE(moduls, '{}'::integer[]))")) {
+            ps.setInt(1, idModul);
+            ps.setInt(2, idModul);
+            int n = ps.executeUpdate();
+            if (n > 0) {
+                System.out.println("Modul tret de la matricula de " + n + " alumne(s).");
+            }
+        } catch (SQLException e) {
+            System.out.println("Error en netejar les matricules: " + e.getMessage());
+        }
+    }
+}

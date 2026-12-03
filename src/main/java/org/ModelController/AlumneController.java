@@ -4,8 +4,6 @@ import org.Model.Alumne;
 import org.ModelDAO.AlumneDAO;
 import org.ModelDAOImpl.AlumneDAOImpl;
 
-import java.util.List;
-
 public class AlumneController {
 
     private final AlumneDAO alumneDAO = new AlumneDAOImpl();
@@ -19,6 +17,13 @@ public class AlumneController {
     public void actualitzaAlumne(Alumne alumne) {
         alumneDAO.updateAlumne(alumne);
     }
-    public void llegirAlumne() {alumneDAO.readAlumne();}
-
+    public void llegirAlumne() {
+        alumneDAO.readAlumne();
+    }
+    public void matricularAlumne(int idAlumne, int idModul) {
+        alumneDAO.matricular(idAlumne, idModul);
+    }
+    public void desmatricularAlumne(int idAlumne, int idModul) {
+        alumneDAO.desmatricular(idAlumne, idModul);
+    }
 }

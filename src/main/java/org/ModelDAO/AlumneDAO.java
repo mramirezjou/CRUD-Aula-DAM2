@@ -8,5 +8,7 @@ public interface AlumneDAO {
     void readAlumne();
     void deleteAlumne(Alumne alumne);
     void updateAlumne(Alumne alumne);
+    void matricular(int idAlumne, int idModul);
+    void desmatricular(int idAlumne, int idModul);
 
 }

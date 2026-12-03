@@ -1,4 +1,3 @@
-
 package org.ModelView;
 
 import org.Model.ModulsProfessionals;
@@ -8,46 +7,48 @@ import java.util.Scanner;
 
 public class ModulsProfessionalsView {
 
-    private Scanner input = new Scanner(System.in);
-    private ModulsProfessionalsController controller = new ModulsProfessionalsController();
+    private final Scanner input = new Scanner(System.in);
+    private final ModulsProfessionalsController controller = new ModulsProfessionalsController();
+
+    // Llegeix un enter amb nextLine() per no deixar salts de línia al buffer
+    private int demanaEnter(String missatge) {
+        while (true) {
+            System.out.println(missatge);
+            try {
+                return Integer.parseInt(input.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Valor incorrecte, ha de ser un enter.");
+            }
+        }
+    }
 
     public void demanaModulsProfessionals() {
         System.out.println("Introdueix el nom del modul:");
         String nom = input.nextLine();
 
-        System.out.println("Introdueix el id del professor:");
-        int id = input.nextInt();
+        int idProfessor = demanaEnter("Introdueix el id del professor:");
 
-        ModulsProfessionals modulsProfessionals = new ModulsProfessionals(nom, id);
-
-        controller.altaModul(modulsProfessionals);
+        controller.altaModul(new ModulsProfessionals(nom, idProfessor));
     }
+
     public void eliminarModulsProfessionals() {
-        System.out.println("Introdueix el id del modul:");
-        int id = input.nextInt();
+        int id = demanaEnter("Introdueix el id del modul:");
 
-        ModulsProfessionals modulsProfessionals = new ModulsProfessionals(id);
-
-        controller.baixaModul(modulsProfessionals);
+        controller.baixaModul(new ModulsProfessionals(id));
     }
+
     public void consultarModulsProfessionals() {
-        ModulsProfessionals modulsProfessionals = new ModulsProfessionals();
-
-        controller.llegirModul(modulsProfessionals);
+        controller.llegirModul(new ModulsProfessionals());
     }
+
     public void actualitzarModulsProfessionals() {
-        System.out.println("Introdueix el id del modul que vols actualitzar:");
-        int idModul = input.nextInt();
-        input.nextLine();
+        int idModul = demanaEnter("Introdueix el id del modul que vols actualitzar:");
 
         System.out.println("Introdueix el nom del modul:");
         String nom = input.nextLine();
 
-        System.out.println("Introdueix el id del professor:");
-        int idProfessor = input.nextInt();
+        int idProfessor = demanaEnter("Introdueix el id del professor:");
 
-        ModulsProfessionals modulsProfessionals = new ModulsProfessionals(idModul, nom, idProfessor);
-
-        controller.actualitzaModul(modulsProfessionals);
+        controller.actualitzaModul(new ModulsProfessionals(idModul, nom, idProfessor));
     }
 }
